@@ -2,7 +2,7 @@
 
 **Cole a mensagem suspeita. Veja onde está o golpe. Saiba o que fazer.**
 
-**Demo:** https://SEU-APP.streamlit.app · **Vídeo:** COLE-O-LINK · Hack Brasil 2026 · Trilha Cibersegurança
+**Demo:** https://golpe-ou-nao-7.streamlit.app · **Vídeo:** COLE-O-LINK · Hack Brasil 2026 · Trilha Cibersegurança
 
 ![testes](https://github.com/ghostopw/golpe-ou-nao/actions/workflows/testes.yml/badge.svg)
 
