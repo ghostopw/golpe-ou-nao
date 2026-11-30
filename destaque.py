@@ -10,13 +10,6 @@ import re
 
 from detector import Sinal
 
-_ESTILO = {
-    "forte": "background:rgba(255,75,75,.30);border-bottom:2px solid #ff4b4b;",
-    "medio": "background:rgba(255,189,69,.38);border-bottom:2px solid #e6a100;",
-}
-_CAIXA = ("font-size:1.08rem;line-height:1.75;padding:.9rem 1.1rem;border-radius:.6rem;"
-          "border:1px solid rgba(128,128,128,.35);overflow-wrap:anywhere;")
-
 
 def localizar(texto: str, trechos: list[str]) -> list[tuple[int, int]]:
     """Acha no texto os trechos citados pela IA (ignorando maiúsculas e espaços a mais)."""
@@ -31,7 +24,7 @@ def localizar(texto: str, trechos: list[str]) -> list[tuple[int, int]]:
 
 
 def marcar(texto: str, sinais: list[Sinal] | None = None, trechos_ia: list[str] | None = None) -> str:
-    """Devolve HTML seguro: o texto escapado, com <mark> nos trechos dos sinais."""
+    """Devolve HTML seguro: o balão da mensagem, com o texto escapado e <mark> nos trechos dos sinais."""
     # para cada caractere, guarda o sinal mais forte que passa por ele: (peso, título)
     dono: list[tuple[int, str] | None] = [None] * len(texto)
 
@@ -52,12 +45,11 @@ def marcar(texto: str, sinais: list[Sinal] | None = None, trechos_ia: list[str] 
         while j < len(texto) and dono[j] == dono[i]:
             j += 1
         pedaco = html.escape(texto[i:j]).replace("\n", "<br>")
-        if dono[i] is None:
+        if dono[i] is None or not any(c.isalnum() for c in texto[i:j]):  # vírgula sozinha não se grifa
             partes.append(pedaco)
         else:
             peso, titulo = dono[i]
-            estilo = _ESTILO["forte" if peso >= 30 else "medio"]
-            partes.append(f'<mark title="{html.escape(titulo, quote=True)}" '
-                          f'style="{estilo}color:inherit;padding:.05em .2em;border-radius:.25em;">{pedaco}</mark>')
+            classe = "forte" if peso >= 30 else "medio"
+            partes.append(f'<mark class="{classe}" title="{html.escape(titulo, quote=True)}">{pedaco}</mark>')
         i = j
-    return f'<div style="{_CAIXA}">{"".join(partes)}</div>'
+    return f'<div class="gn-balao">{"".join(partes)}</div>'

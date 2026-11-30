@@ -10,25 +10,21 @@ from urllib.parse import quote
 
 import streamlit as st
 
+import visual
 from destaque import marcar
-from detector import analisar_regras, combinar, desarmar, faixa
+from detector import analisar_regras, combinar, faixa
 from exemplos import EXEMPLOS
 from ia import analisar_com_ia
 from privacidade import mascarar
 from privacidade import resumo as resumo_ocultos
 from socorro import SITUACOES
 
-st.set_page_config(page_title="Golpe ou Não?", page_icon="🛡️")
+st.set_page_config(page_title="Golpe ou Não? Veja onde está o golpe", page_icon="🛡️")
 
 LIMITE_IMAGEM_MB = 5
 LIMITE_POR_SESSAO = 30
 PERGUNTAS_POR_RODADA = 8
 
-TITULOS = {
-    "golpe": ("🚨 Muito provavelmente é golpe", st.error),
-    "suspeito": ("⚠️ Suspeito: confirme antes de agir", st.warning),
-    "sem_sinais": ("✅ Não encontramos sinais fortes de golpe", st.success),
-}
 FALA = {
     "golpe": "Atenção. Muito provavelmente é golpe.",
     "suspeito": "Cuidado. A mensagem é suspeita. Confirme antes de agir.",
@@ -88,8 +84,8 @@ def botao_ouvir(texto: str) -> None:
     """Botão que lê o resultado em voz alta, usando a voz do próprio navegador (nada é enviado a servidores)."""
     fala = json.dumps(texto_simples(texto, 900))  # allowlist + JSON: o texto nunca vira código
     st.iframe(f"""<!doctype html><html lang="pt-BR"><body style="margin:0">
-<button id="b" style="font:600 1rem system-ui,sans-serif;padding:.55rem 1rem;border-radius:.5rem;
-border:1px solid #9aa0a6;background:#f0f2f6;color:#262730;cursor:pointer;width:100%">🔊 Ouvir o resultado</button>
+<button id="b" style="font:700 1rem 'Atkinson Hyperlegible',system-ui,sans-serif;height:3rem;border-radius:.75rem;
+border:1px solid #D8D2C4;background:#fff;color:#16181D;cursor:pointer;width:100%">🔊 Ouvir o resultado</button>
 <script>
 const fala = {fala}, b = document.getElementById("b"), voz = window.speechSynthesis;
 b.onclick = () => {{
@@ -101,13 +97,15 @@ b.onclick = () => {{
   b.textContent = "⏹ Parar";
   voz.speak(u);
 }};
-</script></body></html>""", height=48)
+</script></body></html>""", height=54)
 
 
 # -------------------------------------------------------------- aba 1: analisar
 
 def usar_exemplo() -> None:
-    st.session_state.texto = EXEMPLOS[st.session_state.exemplo]
+    escolhido = st.session_state.get("exemplo")
+    if escolhido:
+        st.session_state.texto = EXEMPLOS[escolhido]
     st.session_state.pop("resultado", None)
 
 
@@ -129,7 +127,7 @@ def analisar(texto: str, arquivo) -> str | None:
     texto_para_ia, ocultos = mascarar(texto)
     ia, modelo = None, None
     if segredo("GEMINI_API_KEY"):
-        with st.spinner("Analisando…"):
+        with st.spinner("Lendo a mensagem…"):
             try:
                 ia, modelo = ia_com_cache(texto_para_ia, imagem, mime)
             except Exception as erro:
@@ -138,8 +136,10 @@ def analisar(texto: str, arquivo) -> str | None:
     if imagem and not texto and ia is None:
         return "Não consegui ler o print agora. Tente colar o texto da mensagem."
 
-    # as regras locais leem o texto original (ele não sai do servidor) e o que a IA leu no print
-    texto_total = "\n".join(t for t in (texto, ia.texto_extraido.strip() if ia else "") if t)
+    # as regras locais leem o texto original (ele não sai do servidor) e o que a IA leu no print.
+    # Sem print, a transcrição da IA é ignorada: às vezes ela repete o próprio texto e duplicaria a mensagem.
+    lido_no_print = ia.texto_extraido.strip() if ia and imagem else ""
+    texto_total = "\n".join(t for t in (texto, lido_no_print) if t)
     regras = analisar_regras(texto_total)
     st.session_state.resultado = {
         "risco": combinar(regras.risco, ia.risco if ia else None), "regras": regras, "ia": ia,
@@ -151,38 +151,24 @@ def analisar(texto: str, arquivo) -> str | None:
 def mostrar_resultado(r: dict) -> None:
     risco, regras, ia = r["risco"], r["regras"], r["ia"]
     nivel = faixa(risco)
-    titulo, caixa = TITULOS[nivel]
-    caixa(f"**{titulo}** · risco estimado {risco}/100")
-    st.progress(risco / 100)
-
     tipo = ""
-    if ia:
-        if ia.tipo_golpe and "nenhum" not in ia.tipo_golpe.lower():
-            tipo = texto_simples(ia.tipo_golpe, 60)
-            st.markdown(f"**Tipo provável:** {desarmar(tipo)}")
-        st.write(desarmar(ia.resumo))
+    if ia and ia.tipo_golpe and "nenhum" not in ia.tipo_golpe.lower():
+        tipo = texto_simples(ia.tipo_golpe, 60)
+    st.html(visual.veredito(nivel, risco, tipo, ia.resumo if ia else ""))
 
-    st.subheader("Texto lido no print" if r["so_print"] else "Onde estão os sinais")
-    st.html(marcar(r["texto"], regras.sinais, ia.trechos_suspeitos if ia else None))
-    if regras.sinais or (ia and ia.trechos_suspeitos):
-        st.caption("Vermelho: sinal forte · Amarelo: ponto de atenção")
+    tem_marcas = bool(regras.sinais or (ia and ia.trechos_suspeitos))
+    st.html(visual.secao("Texto lido no print" if r["so_print"] else "Onde estão os sinais")
+            + visual.conversa(marcar(r["texto"], regras.sinais, ia.trechos_suspeitos if ia else None), tem_marcas))
 
-    motivos = [f"**{s.titulo}:** {s.explicacao}" for s in regras.sinais]
-    motivos += [desarmar(s) for s in (ia.sinais if ia else [])]
-    if motivos:
-        st.subheader("Por quê")
-        st.markdown("\n".join(f"- {m}" for m in motivos))
+    sinais_ia = ia.sinais if ia else []
+    if regras.sinais or sinais_ia:
+        st.html(visual.secao("Por quê") + visual.sinais(regras.sinais, sinais_ia))
 
-    st.subheader("O que fazer agora")
     passos = ia.o_que_fazer if ia and ia.o_que_fazer else PASSOS_PADRAO[nivel]
-    st.markdown("\n".join(f"{i}. {desarmar(p)}" for i, p in enumerate(passos, 1)))
+    st.html(visual.secao("O que fazer agora") + visual.passos(passos))
 
     if regras.links:
-        st.subheader("Links na mensagem")
-        for link in regras.links:
-            alerta = "; ".join(link.alertas) if link.alertas else \
-                "nenhum alerta automático, mas confira o endereço com calma"
-            st.markdown(f"- `{desarmar(link.url)}`: {alerta}")
+        st.html(visual.secao("Links na mensagem") + visual.links(regras.links))
 
     # voz (acessibilidade) e alerta para repassar à família
     fala = " ".join([FALA[nivel], f"Risco estimado: {risco} de 100.", ia.resumo if ia else
@@ -196,31 +182,34 @@ def mostrar_resultado(r: dict) -> None:
         alerta = (f"⚠️ Cuidado: recebi uma mensagem com cara de golpe ({tipo}). Se chegar para você, "
                   "não clique em links, não pague e não passe nenhum código. Na dúvida, me ligue."
                   + (f" Dá para conferir mensagens suspeitas em {endereco}" if endereco else ""))
-        coluna_alerta.link_button("📣 Avisar a família no WhatsApp", f"https://wa.me/?text={quote(alerta)}",
-                                  width="stretch")
-        st.info("Já pagou, clicou ou passou algum dado? Veja a aba **🆘 Já caí no golpe**.")
+        coluna_alerta.link_button("Avisar a família no WhatsApp", f"https://wa.me/?text={quote(alerta)}",
+                                  icon=":material/campaign:", width="stretch")
+        st.info("Já pagou, clicou ou passou algum dado? Abra a aba **Já caí no golpe**, aqui em cima.",
+                icon=":material/sos:")
 
+    notas = []
     if r["ocultos"] and r["modelo"]:
-        st.caption(f"🔒 Privacidade: antes de enviar o texto à IA, escondemos {resumo_ocultos(r['ocultos'])}.")
-    if r["modelo"]:
-        st.caption(f"Análise combinada: regras locais + IA ({r['modelo']}).")
-    else:
-        st.caption("Análise feita só com as regras locais, sem IA: nada saiu deste servidor.")
+        notas.append(f"Privacidade: antes de enviar o texto à IA, escondemos {resumo_ocultos(r['ocultos'])}.")
+    notas.append(f"Análise combinada: regras locais + IA ({r['modelo']})." if r["modelo"] else
+                 "Análise feita só com as regras locais, sem IA: nada saiu deste servidor.")
+    st.caption(" ".join(notas))
 
 
 def aba_analisar() -> None:
-    st.selectbox("Quer testar? Escolha um exemplo fictício:", list(EXEMPLOS), key="exemplo",
-                 on_change=usar_exemplo)
-    texto = st.text_area("Mensagem recebida", key="texto", height=170, max_chars=4000,
+    st.pills("Não tem uma mensagem agora? Teste com um exemplo fictício:", list(EXEMPLOS), key="exemplo",
+             on_change=usar_exemplo)
+    texto = st.text_area("Mensagem que você recebeu", key="texto", height=170, max_chars=4000,
                          placeholder="Cole aqui a mensagem do WhatsApp, SMS ou e-mail…")
-    arquivo = st.file_uploader("Ou envie um print da conversa (opcional)",
-                               type=["png", "jpg", "jpeg", "webp"])
-    st.caption("🔒 CPF, cartão, telefone e e-mail no texto são escondidos antes de irem para a IA (Google "
-               "Gemini). Prints vão inteiros: não envie imagens com senhas ou documentos. Nada é armazenado.")
-    if st.button("Analisar", type="primary"):
+    with st.expander("Prefere enviar um print da conversa?", icon=":material/photo_camera:"):
+        arquivo = st.file_uploader("Print da conversa", type=["png", "jpg", "jpeg", "webp"],
+                                   label_visibility="collapsed")
+        st.caption("Prints vão inteiros para a IA: não envie imagens com senhas ou documentos.")
+    if st.button("Analisar mensagem", type="primary", icon=":material/search:", width="stretch"):
         aviso = analisar(texto, arquivo)
         if aviso:
             st.warning(aviso)
+    st.caption("CPF, cartão, telefone e e-mail no texto são escondidos antes de irem para a IA (Google Gemini). "
+               "Nada é armazenado.")
     if "resultado" in st.session_state:
         mostrar_resultado(st.session_state.resultado)
 
@@ -248,61 +237,65 @@ def proxima() -> None:
 
 
 def aba_treinar() -> None:
-    st.subheader("Você reconhece um golpe?")
     treino = st.session_state.get("treino")
     if not treino:
+        st.html(visual.secao("Você reconhece um golpe?"))
         st.write(f"São {PERGUNTAS_POR_RODADA} mensagens fictícias, inspiradas em golpes que circulam no Brasil. "
                  "Para cada uma, diga se é golpe ou não. Depois de responder, você vê onde estavam os sinais.")
-        st.button("Começar", type="primary", on_click=novo_treino)
+        st.button("Começar o treino", type="primary", icon=":material/play_arrow:", on_click=novo_treino)
         return
 
     total = len(treino["ids"])
     if treino["i"] >= total:
         acertos = treino["acertos"]
-        st.metric("Seu resultado", f"{acertos} de {total}")
-        st.write("Olhar treinado! Agora ajude quem ainda não tem esse olhar." if acertos >= total - 1 else
-                 "Bom caminho. Os golpes mudam o tempo todo: vale treinar de novo." if acertos >= total // 2 else
-                 "Os golpes são feitos para enganar mesmo. Treine mais uma rodada e repare nos sinais marcados.")
+        mensagem = ("Olhar treinado! Agora ajude quem ainda não tem esse olhar." if acertos >= total - 1 else
+                    "Bom caminho. Os golpes mudam o tempo todo: vale treinar de novo." if acertos >= total // 2 else
+                    "Os golpes são feitos para enganar mesmo. Treine mais uma rodada e repare nos sinais marcados.")
+        st.html(visual.resultado_final(acertos, total, mensagem))
         desafio = (f"Acertei {acertos} de {total} no treino do Golpe ou Não? Você reconhece um golpe?"
                    + (f" {segredo('APP_URL')}" if segredo("APP_URL") else ""))
         coluna_a, coluna_b = st.columns(2)
-        coluna_a.button("Jogar de novo", type="primary", on_click=novo_treino, width="stretch")
-        coluna_b.link_button("📣 Desafiar alguém no WhatsApp", f"https://wa.me/?text={quote(desafio)}",
-                             width="stretch")
+        coluna_a.button("Jogar de novo", type="primary", icon=":material/replay:", on_click=novo_treino,
+                        width="stretch")
+        coluna_b.link_button("Desafiar alguém no WhatsApp", f"https://wa.me/?text={quote(desafio)}",
+                             icon=":material/campaign:", width="stretch")
         return
 
     item = next(m for m in base_rotulada() if m["id"] == treino["ids"][treino["i"]])
-    st.progress(treino["i"] / total, text=f"Mensagem {treino['i'] + 1} de {total} · acertos: {treino['acertos']}")
+    st.html(visual.placar(treino["i"], total, treino["acertos"]))
     if treino["resposta"] is None:
-        st.html(marcar(item["texto"]))
+        st.html(visual.secao("Esta mensagem é golpe?") + visual.conversa(marcar(item["texto"])))
         coluna_a, coluna_b = st.columns(2)
-        coluna_a.button("🚨 É golpe", on_click=responder, args=("golpe", item["rotulo"]), width="stretch")
-        coluna_b.button("✅ Não é golpe", on_click=responder, args=("legitima", item["rotulo"]), width="stretch")
+        coluna_a.button("É golpe", key="resposta-golpe", icon=":material/warning:", on_click=responder,
+                        args=("golpe", item["rotulo"]), width="stretch")
+        coluna_b.button("Não é golpe", key="resposta-legitima", icon=":material/check_circle:", on_click=responder,
+                        args=("legitima", item["rotulo"]), width="stretch")
         return
 
     regras = analisar_regras(item["texto"])
-    gabarito = "É golpe" if item["rotulo"] == "golpe" else "Não é golpe"
-    if treino["resposta"] == item["rotulo"]:
-        st.success(f"**Acertou!** {gabarito} ({item['tipo'].lower()}).")
-    else:
-        st.error(f"**Errou.** {gabarito} ({item['tipo'].lower()}).")
-    st.html(marcar(item["texto"], regras.sinais))
-    st.markdown(f"💡 {item['licao']}")
+    resposta_certa = f"{'É golpe' if item['rotulo'] == 'golpe' else 'Não é golpe'}: {item['tipo'].lower()}."
     if regras.sinais:
-        st.caption("Sinais que o detector encontrou: " + ", ".join(s.titulo.lower() for s in regras.sinais) + ".")
+        detalhe = "Sinais que o detector encontrou: " + ", ".join(s.titulo.lower() for s in regras.sinais) + "."
     elif item["rotulo"] == "golpe":
-        st.caption("As regras automáticas não pegaram este: é o tipo de golpe sutil em que a IA e a sua "
+        detalhe = ("As regras automáticas não pegaram este: é o tipo de golpe sutil em que a IA e a sua "
                    "atenção fazem a diferença.")
-    st.button("Próxima →" if treino["i"] + 1 < total else "Ver resultado", type="primary", on_click=proxima)
+    else:
+        detalhe = ""
+    st.html(visual.gabarito(treino["resposta"] == item["rotulo"], resposta_certa)
+            + visual.conversa(marcar(item["texto"], regras.sinais), bool(regras.sinais))
+            + visual.licao(item["licao"], detalhe))
+    st.button("Próxima mensagem" if treino["i"] + 1 < total else "Ver meu resultado", type="primary",
+              icon=":material/arrow_forward:", on_click=proxima)
 
 
 # ------------------------------------------------------- aba 3: já caí no golpe
 
 def aba_socorro() -> None:
-    st.subheader("Caiu no golpe? Aja nesta ordem")
+    st.html(visual.secao("Caiu no golpe? Aja nesta ordem"))
     st.write("Golpes são feitos por profissionais e enganam gente de toda idade e escolaridade. "
              "O que importa agora é agir rápido.")
     situacao = st.radio("O que aconteceu?", list(SITUACOES))
+    st.html(visual.secao("Marque cada passo que você já fez"))
     for numero, passo in enumerate(SITUACOES[situacao], 1):
         st.checkbox(passo, key=f"socorro-{situacao}-{numero}")
     st.caption("Sobre o MED do Pix: prazo de até 80 dias e contestação pelo aplicativo do banco, conforme o "
@@ -312,11 +305,11 @@ def aba_socorro() -> None:
 
 # ----------------------------------------------------------------------- página
 
-st.title("🛡️ Golpe ou Não?")
-st.write("Recebeu uma mensagem estranha? Cole o texto ou envie um print. Em segundos você vê **onde** "
-         "estão os sinais de golpe, explicados em português simples, antes de clicar ou pagar.")
+st.html(visual.CSS)
+st.html(visual.topo())
 
-aba_1, aba_2, aba_3 = st.tabs(["🔎 Analisar mensagem", "🎯 Treinar o olhar", "🆘 Já caí no golpe"])
+aba_1, aba_2, aba_3 = st.tabs([":material/search: Analisar",":material/school: Treinar",
+                               ":material/sos: Já caí no golpe"])
 with aba_1:
     aba_analisar()
 with aba_2:
@@ -324,18 +317,4 @@ with aba_2:
 with aba_3:
     aba_socorro()
 
-with st.expander("Como funciona"):
-    st.markdown(
-        "1. **Regras automáticas** rodam aqui mesmo, sem IA: reconhecem 16 tipos de sinal (pressa, pedido "
-        "de Pix ou de código, falso parente, falsa central…), analisam cada link (encurtador, domínio que "
-        "imita marca, letras trocadas) e percebem texto disfarçado com caracteres invisíveis ou de outro "
-        "alfabeto.\n"
-        "2. **Uma IA** (Google Gemini) lê o texto ou o print e explica o contexto em linguagem simples. Antes "
-        "disso, CPF, cartão, telefone e e-mail são escondidos. Instruções escondidas na mensagem são "
-        "ignoradas e contam como sinal de golpe.\n"
-        "3. **Os dois resultados são combinados.** Se qualquer um encontra um sinal forte, o alerta "
-        "prevalece. Se a IA cair, as regras seguem funcionando sozinhas.\n\n"
-        "Os links aparecem 'desarmados' (hxxp, [.]) para ninguém clicar sem querer."
-    )
-st.caption("Hack Brasil 2026 · trilha Cibersegurança · É uma ajuda, não uma garantia: "
-           "na dúvida, confirme por outro canal.")
+st.html(visual.secao("Como funciona por dentro") + visual.como_funciona() + visual.rodape())

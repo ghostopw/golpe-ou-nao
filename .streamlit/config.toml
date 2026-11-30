@@ -1,5 +1,25 @@
+# Identidade visual: papel claro, tinta azul-marinho e tipografia de alta legibilidade.
+# Atkinson Hyperlegible foi desenhada para leitores com baixa visão.
 [theme]
+base = "light"
+primaryColor = "#1D2B53"
+backgroundColor = "#FAF8F3"
+secondaryBackgroundColor = "#F0ECE2"
+textColor = "#16181D"
+borderColor = "#D8D2C4"
+linkColor = "#1D2B53"
+font = "Atkinson Hyperlegible:https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap, sans-serif"
+headingFont = "Bricolage Grotesque:https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap, sans-serif"
 baseFontSize = 18
+baseRadius = "0.75rem"
+buttonRadius = "0.75rem"
+showWidgetBorder = true
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+maxUploadSize = 5
 
 [browser]
 gatherUsageStats = false

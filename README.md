@@ -22,9 +22,19 @@ Um site que qualquer pessoa usa sem cadastro e sem instalar nada. Três partes:
 
 | Aba | O que faz |
 |---|---|
-| 🔎 **Analisar mensagem** | Cole o texto ou envie um print. Sai um veredito (golpe / suspeito / sem sinais fortes), a mensagem com **os trechos suspeitos marcados**, o porquê de cada sinal, o que fazer e a análise de cada link. Dá para **ouvir o resultado** e **avisar a família no WhatsApp** com um toque. |
-| 🎯 **Treinar o olhar** | Um jogo rápido: 8 mensagens fictícias, você diz se é golpe ou não e vê onde estavam os sinais. Prevenção antes de o golpe chegar. |
-| 🆘 **Já caí no golpe** | Passo a passo por situação (fiz um Pix, passei um código, instalei um aplicativo, clonaram meu WhatsApp, enviei documento), em ordem de urgência, incluindo como acionar o MED do Pix. |
+| **Analisar** | Cole o texto ou envie um print. Sai um veredito (golpe / suspeito / sem sinais fortes), a mensagem com **os trechos suspeitos marcados**, o porquê de cada sinal, o que fazer e a análise de cada link. Dá para **ouvir o resultado** e **avisar a família no WhatsApp** com um toque. |
+| **Treinar** | Um jogo rápido: 8 mensagens fictícias, você diz se é golpe ou não e vê onde estavam os sinais. Prevenção antes de o golpe chegar. |
+| **Já caí no golpe** | Passo a passo por situação (fiz um Pix, passei um código, instalei um aplicativo, clonaram meu WhatsApp, enviei documento), em ordem de urgência, incluindo como acionar o MED do Pix. |
+
+## Design e acessibilidade
+
+A identidade visual parte do que o produto faz: **grifar**. O mesmo marca-texto do título aparece nos trechos
+suspeitos da mensagem, e vermelho, âmbar e verde ficam reservados para o veredito.
+
+- Texto em [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/), fonte criada para leitores com baixa visão, em corpo grande.
+- Resultado que pode ser **ouvido**, usando a voz do próprio navegador.
+- Mensagem exibida como balão de conversa, do jeito que a pessoa a recebeu.
+- Feito para o celular: botões grandes, uma coluna, sem cadastro e sem instalar nada.
 
 ## Como funciona
 
@@ -104,6 +114,7 @@ Testes e avaliação: `pip install pytest && pytest && python avaliar.py`
 | [ia.py](ia.py) | Chamada ao Gemini com saída estruturada e modelos reserva |
 | [privacidade.py](privacidade.py) | Máscara de dados pessoais antes da IA |
 | [destaque.py](destaque.py) | HTML seguro com os trechos marcados |
+| [visual.py](visual.py) | Identidade visual: folha de estilos e blocos da interface |
 | [socorro.py](socorro.py) | Conteúdo da aba "Já caí no golpe" |
 | [avaliar.py](avaliar.py) + [dados/](dados/) | Base rotulada e medição |
 | [tests/](tests/) | 34 testes automáticos, rodados no GitHub Actions a cada push |
