@@ -75,6 +75,21 @@ exatamente os casos em que a camada de IA é necessária: num teste pontual com 
 amiga, aluguel que vence hoje) saem como "suspeito: confirme antes de agir", que é um conselho razoável.
 Um teste automático ([tests/test_seguranca.py](tests/test_seguranca.py)) impede que mudanças piorem esses números.
 
+## Teste com usuários
+
+Em 30/11/2026, 37 pessoas entre 20 e 50 anos, amigos e familiares do autor, testaram a demo pelo link público.
+O retorno foi colhido em conversa, sem formulário. Os pontos abaixo são um **resumo feito pelo time**, não
+citações literais:
+
+- **Uso sem ajuda:** as pessoas conseguiram colar a mensagem e chegar ao resultado sem orientação, inclusive as de mais de 40 anos.
+- **O que mais agradou:** o app explicar *por que* a mensagem é suspeita, em vez de só dar o veredito.
+- **Onde viram utilidade:** mensagens recebidas pelo WhatsApp, e para quem não sabe reconhecer um golpe sozinho.
+- **Rapidez e clareza:** a análise foi percebida como rápida e o resultado como fácil de entender, sem exigir conhecimento técnico.
+
+**Limites deste teste:** é uma amostra de conveniência (conhecidos tendem a ser gentis), não houve registro
+estruturado de críticas nem de erros de classificação, e ninguém acima de 50 anos participou, justamente a
+faixa mais visada por golpes. O próximo passo é repetir o teste com formulário anônimo e com pessoas idosas.
+
 ## Segurança e privacidade do próprio app
 
 | Risco | Proteção |
