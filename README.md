@@ -2,7 +2,7 @@
 
 **Cole a mensagem suspeita. Veja onde está o golpe. Saiba o que fazer.**
 
-**Demo:** https://golpe-ou-nao-7.streamlit.app · **Vídeo:** COLE-O-LINK · Hack Brasil 2026 · Trilha Cibersegurança
+**Demo:** https://golpe-ou-nao-7.streamlit.app · **Vídeo:** https://youtu.be/pOJApXVh724 · Hack Brasil 2026 · Trilha Cibersegurança
 
 ![testes](https://github.com/ghostopw/golpe-ou-nao/actions/workflows/testes.yml/badge.svg)
 
@@ -130,6 +130,10 @@ Testes e avaliação: `pip install pytest && pytest && python avaliar.py`
 Projeto criado durante o Hack Brasil 2026, com apoio de ferramentas de IA para programar (permitidas pelo
 regulamento, item 6.4). A orientação sobre o MED do Pix segue o
 [Guia do MED do Banco Central](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Guia_MED.pdf).
+
+## Créditos do vídeo
+
+Narração com voz sintética. Música: "Inspired", Kevin MacLeod (incompetech.com), licença [Creative Commons Atribuição 4.0](http://creativecommons.org/licenses/by/4.0/).
 
 ## Licença
 
