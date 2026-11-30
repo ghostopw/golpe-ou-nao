@@ -1,0 +1,5 @@
+[theme]
+baseFontSize = 18
+
+[browser]
+gatherUsageStats = false
