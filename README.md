@@ -4,7 +4,7 @@
 
 **Demo:** https://SEU-APP.streamlit.app · **Vídeo:** COLE-O-LINK · Hack Brasil 2026 · Trilha Cibersegurança
 
-![testes](https://github.com/SEU-USUARIO/golpe-ou-nao/actions/workflows/testes.yml/badge.svg)
+![testes](https://github.com/ghostopw/golpe-ou-nao/actions/workflows/testes.yml/badge.svg)
 
 ## O problema
 
@@ -82,7 +82,7 @@ camada gratuita do Gemini pode usar o conteúdo para melhorar os produtos do Goo
 ## Como executar
 
 ```bash
-git clone https://github.com/SEU-USUARIO/golpe-ou-nao && cd golpe-ou-nao
+git clone https://github.com/ghostopw/golpe-ou-nao && cd golpe-ou-nao
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
