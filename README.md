@@ -56,24 +56,31 @@ mensagem ou print ───┤     16 tipos de sinal · links · disfarces  ├�
 
 Base própria com **78 mensagens fictícias rotuladas** ([dados/mensagens.json](dados/mensagens.json)): 46 golpes de
 24 tipos e 32 mensagens legítimas, incluindo casos difíceis (código de verificação verdadeiro, amigo
-pedindo Pix, aviso real do banco). Resultado **só das regras locais**, sem IA:
+pedindo Pix, aviso real do banco).
 
-| Métrica | Resultado |
-|---|---|
-| Golpes que geraram alerta (recall) | **43 de 46 (93%)** |
-| Alertas que eram mesmo golpe (precisão) | **43 de 45 (96%)** |
-| Mensagens legítimas classificadas como "golpe" | **0 de 32** |
-| Mensagens legítimas com alerta de "suspeito" | 2 de 32 |
+| Métrica | Só regras locais | Regras + IA |
+|---|---|---|
+| Golpes que geraram alerta (recall) | 43 de 46 (93%) | **46 de 46 (100%)** |
+| Alertas que eram mesmo golpe (precisão) | 43 de 45 (96%) | 46 de 49 (94%) |
+| Golpes classificados como "golpe" (risco ≥ 60) | 24 de 46 | **46 de 46** |
+| Mensagens legítimas classificadas como "golpe" | **0 de 32** | **0 de 32** |
+| Mensagens legítimas com alerta de "suspeito" | 2 de 32 | 3 de 32 |
 
-Reproduza com `python avaliar.py`. Com a chave configurada, `python avaliar.py --ia` mede o sistema completo.
+Reproduza com `python avaliar.py` (só regras) e `python avaliar.py --ia` (sistema completo, com a chave
+configurada). A coluna com IA é de uma execução em 30/11/2026 com o `gemini-3.5-flash-lite`.
 
-**Leitura honesta desses números:** a base foi escrita pelo próprio time e usada para ajustar as regras,
-então ela mede regressão, não é um benchmark independente. Os 3 golpes que escapam das regras (falso chefe
-pedindo cartão-presente, pedido de foto de documento, falso comprador) não têm palavra-chave típica: são
-exatamente os casos em que a camada de IA é necessária: num teste pontual com a IA ligada
-(`gemini-3.5-flash-lite`), os 3 saíram como "golpe". A medição completa com IA ainda não foi feita. Os 2 alertas indevidos ("troquei de número" de uma
-amiga, aluguel que vence hoje) saem como "suspeito: confirme antes de agir", que é um conselho razoável.
-Um teste automático ([tests/test_seguranca.py](tests/test_seguranca.py)) impede que mudanças piorem esses números.
+**Leitura honesta desses números:**
+- A base foi escrita pelo próprio time e usada para ajustar as regras e a instrução da IA. Ela mede
+  regressão; não é um benchmark independente, e em mensagens reais o resultado tende a ser pior.
+- Os 3 golpes que escapam das regras (falso chefe pedindo cartão-presente, pedido de foto de documento,
+  falso comprador) não têm palavra-chave típica. Com a IA, os 3 foram classificados como "golpe": é para
+  isso que a segunda camada existe.
+- Os alertas indevidos com IA são três mensagens de família e amigos ("meu celular quebrou", "troquei de
+  número", "me empresta 100 até sexta"). Saem como "suspeito: confirme antes de agir", com risco entre 30 e
+  36, no limite da faixa. São frases que um golpe do falso parente também usaria.
+- A resposta da IA varia um pouco entre execuções: a coluna "Regras + IA" é uma medição, não uma garantia.
+- Um teste automático ([tests/test_seguranca.py](tests/test_seguranca.py)) impede que mudanças nas regras
+  piorem a coluna "Só regras locais".
 
 ## Teste com usuários
 
